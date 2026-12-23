@@ -1,4 +1,4 @@
-// Stand-in for the AWS API on the demo copy. Same routes as handler.py, stored in localStorage
+// Stand-in for the real API on the demo copy. Same routes as handler.py, stored in localStorage
 // so a second tab (the "customer phone") sees the same queue.
 (function () {
   const KEY = "queue-demo-db";
