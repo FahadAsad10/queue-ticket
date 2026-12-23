@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-mode="demo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue Ticket: wait for your turn without standing in the room</title>
+<meta name="description" content="A virtual queue for barbers, clinics and small offices. Customers scan a QR code, take a number and get told when it's their turn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="queue.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top noprint">
+  <div class="wrap">
+    <a class="brand" href="#">Queue Ticket</a>
+    <span class="where" id="where"></span>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <p class="demo-note noprint" id="demoNote" hidden>
+    This is the demo copy: the queue lives in this browser. Open the customer link in a second tab to play both sides.
+    The real one runs on AWS (Lambda, API Gateway, DynamoDB). <a href="https://github.com/FahadAsad10/queue-ticket">Code on GitHub</a>.
+  </p>
+
+  <!-- home -->
+  <section data-view="home" hidden>
+    <div class="home">
+      <div>
+        <h1>Let people wait for their turn <em>somewhere else.</em></h1>
+        <p class="lede">For a barber, a small clinic, a phone repair shop, the CAF office on a Monday morning.
+          Put a QR code on the door. People scan it, take a number on their phone and go get a coffee.
+          The page tells them how many are ahead, roughly how long, and changes (and buzzes, on Android) when it's their turn.</p>
+        <form id="createForm" class="start">
+          <label for="qName">Name of your shop or desk</label>
+          <div class="row">
+            <input id="qName" maxlength="60" placeholder="Barbiere da Gino" required>
+            <button class="primary" type="submit">Make a queue</button>
+          </div>
+          <p class="small">Free, no account. You get a private link for the counter; keep it to yourself.</p>
+        </form>
+        <div id="myQueues" class="mine" hidden>
+          <h3>Your queues on this device</h3>
+          <ul id="myQueueList"></ul>
+        </div>
+      </div>
+      <ol class="how">
+        <li><span class="mono">1</span><div><b>Print the poster.</b> It has the QR code and the name of your shop.</div></li>
+        <li><span class="mono">2</span><div><b>People take a number</b> on their own phone. No app, no sign-up.</div></li>
+        <li><span class="mono">3</span><div><b>You press Next</b> at the counter. The right phone lights up, and the TV screen (if you have one) shows the number.</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- the counter -->
+  <section data-view="shop" hidden>
+    <div class="shop">
+      <div class="counter">
+        <div class="label mono">now serving</div>
+        <div class="big mono" id="sServing">---</div>
+        <div class="who" id="sWho"></div>
+        <button class="primary next" id="nextBtn" type="button">Next person</button>
+        <div class="stats mono" id="sStats"></div>
+      </div>
+      <div class="waiting-col">
+        <div class="heading-row">
+          <h1 class="h-list" id="sName">Queue</h1>
+          <label class="switch"><input type="checkbox" id="openToggle"> taking new people</label>
+        </div>
+        <ol class="waitlist" id="waitList"></ol>
+        <p class="empty" id="waitEmpty">Nobody waiting.</p>
+        <div class="tools">
+          <a class="btn" id="posterLink" target="_blank">Print the poster</a>
+          <a class="btn" id="screenLink" target="_blank">Open the TV screen</a>
+          <a class="btn" id="customerLink" target="_blank">Customer page</a>
+          <button type="button" class="ghost" id="resetBtn">Start a new day</button>
+        </div>
+        <div class="box">
+          <h3>Counter link</h3>
+          <p class="small">This link is the key to the counter. Open it on a second phone if two people serve.</p>
+          <div class="copy"><input id="adminUrl" readonly><button type="button" data-copy="adminUrl">Copy</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- customer -->
+  <section data-view="customer" hidden>
+    <div class="cust">
+      <p class="label mono" id="cQueueName"></p>
+      <div id="cJoin">
+        <h1 id="cJoinTitle">Take a number</h1>
+        <p class="lede" id="cJoinInfo"></p>
+        <form id="joinForm">
+          <label for="cName">Your first name <span class="opt">(optional, so they can call you)</span></label>
+          <input id="cName" maxlength="40" autocomplete="given-name">
+          <button class="primary wide" type="submit" id="joinBtn">Take a number</button>
+        </form>
+      </div>
+      <div id="cTicket" hidden>
+        <div class="ticket">
+          <div class="label mono">your number</div>
+          <div class="big mono" id="tNumber">---</div>
+          <div class="ticket-state" id="tState"></div>
+          <div class="ticket-sub" id="tSub"></div>
+        </div>
+        <p class="small center" id="tServing"></p>
+        <p class="small center">Keep this page open. It changes when it's your turn, and buzzes on Android phones.</p>
+        <button type="button" class="ghost center-btn" id="leaveBtn">I'm leaving the queue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TV -->
+  <section data-view="screen" hidden>
+    <div class="tv">
+      <div class="tv-name" id="tvName"></div>
+      <div class="label mono">now serving</div>
+      <div class="tv-num mono" id="tvNum">---</div>
+      <div class="tv-sub mono" id="tvSub"></div>
+      <div class="tv-qr"><div id="tvQr"></div><span>scan to take a number</span></div>
+    </div>
+  </section>
+
+  <!-- poster -->
+  <section data-view="poster" hidden>
+    <div class="poster">
+      <div class="poster-name" id="pName"></div>
+      <p class="poster-line">Take a number on your phone and wait wherever you like.</p>
+      <div id="pQr" class="pqr"></div>
+      <ol class="poster-steps">
+        <li>Point your camera at the code.</li>
+        <li>Tap "Take a number".</li>
+        <li>Keep the page open. It tells you when it's your turn.</li>
+      </ol>
+      <p class="poster-url mono" id="pUrl"></p>
+      <button type="button" class="primary noprint" id="printBtn">Print</button>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot noprint">
+  <span>Made by <a href="https://fahadasad10.github.io/">Fahad Asad</a>. Runs on AWS Lambda, API Gateway and DynamoDB.</span>
+</footer>
+
+<script src="qrcode.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
