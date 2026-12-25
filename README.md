@@ -6,6 +6,8 @@ For a barber, a small clinic, a phone repair shop, the CAF office on a Monday mo
 door. People scan it, take a number on their own phone and go get a coffee. The page tells them how many people
 are ahead and roughly how long, and it changes when it's their turn. You press **Next** at the counter.
 
+**Live:** https://queue-ticket.m-fahadasadshaikh.workers.dev (runs on Cloudflare Workers' free plan)
+
 **Try the demo:** https://fahadasad10.github.io/queue-ticket/ (the queue lives in your browser; open the customer
 page in a second tab to play both sides)
 
